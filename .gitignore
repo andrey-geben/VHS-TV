@@ -1,0 +1,18 @@
+# Build output
+.gradle/
+.kotlin/
+build/
+app/build/
+captures/
+*.apk
+*.aab
+
+# Local machine
+local.properties
+.idea/
+*.iml
+
+# Logs and temporary files
+*.log
+vhs_tv.xml
+screen-*.png
