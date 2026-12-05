@@ -243,7 +243,7 @@ private fun PairScreen(
         OutlinedTextField(
             value = code,
             onValueChange = { code = it.uppercase() },
-            label = { Text("Код квартиры") },
+            label = { Text("Код ТВ-приставки") },
             placeholder = { Text("A7K-2M9") },
             singleLine = true,
             modifier = Modifier.width(560.dp),
@@ -302,7 +302,7 @@ private fun SetupScreen(
         item {
             Text("Настройка экрана", color = Ink, fontSize = 30.sp, fontWeight = FontWeight.Bold)
             Text(
-                "Этаж ${profile.floor} · доступно камер: ${profile.cameras.size}",
+                "Группа ${profile.floor} · доступно камер: ${profile.cameras.size}",
                 color = Muted,
                 fontSize = 16.sp,
                 modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
@@ -338,7 +338,7 @@ private fun SetupScreen(
                 Column(Modifier.weight(1f)) {
                     Text(camera.name, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "${camera.id} · ${if (camera.location == "outdoor") "улица" else "этаж ${camera.floor}"}",
+                        "${camera.id} · ${if (camera.location == "outdoor") "общая" else "группа ${camera.floor}"}",
                         color = Muted,
                         fontSize = 12.sp,
                     )
@@ -429,7 +429,7 @@ private fun MosaicScreen(
             Column(Modifier.weight(1f)) {
                 Text("VHS-TV", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "Этаж ${profile.floor} · камер ${cameras.size}" +
+                    "Группа ${profile.floor} · камер ${cameras.size}" +
                         if (eventTitle.isNotBlank()) " · событие: $eventTitle" else "",
                     color = if (eventTitle.isNotBlank()) Gold else Muted,
                     fontSize = 12.sp,
