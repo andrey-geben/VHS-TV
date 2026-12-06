@@ -400,10 +400,10 @@ private fun SetupScreen(
         )
     }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(Bg).padding(horizontal = 56.dp, vertical = 28.dp),
+        modifier = Modifier.fillMaxSize().background(Bg).padding(horizontal = 56.dp, vertical = 28.dp).focusRequester(focus),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
