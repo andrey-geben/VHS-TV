@@ -213,6 +213,15 @@ private fun PairScreen(
 ) {
     var baseUrl by rememberSaveable { mutableStateOf(initialBaseUrl) }
     var code by rememberSaveable { mutableStateOf("") }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var updateInfo by remember { mutableStateOf<TvUpdate.Info?>(null) }
+    var updating by remember { mutableStateOf(false) }
+    LaunchedEffect(baseUrl) {
+        if (baseUrl.isBlank()) return@LaunchedEffect
+        val info = withContext(Dispatchers.IO) { TvUpdate.latest(baseUrl) }
+        updateInfo = info?.takeIf { TvUpdate.isNewer(it.version, BuildConfig.VERSION_NAME) }
+    }
     var found by remember { mutableStateOf<List<DiscoveredServer>>(emptyList()) }
     var searching by remember { mutableStateOf(true) }
     var attempt by remember { mutableStateOf(0) }
@@ -277,6 +286,29 @@ private fun PairScreen(
             onClick = { attempt += 1 },
             modifier = Modifier.height(28.dp),
         ) { Text("Искать сервер снова", color = Muted, fontSize = 11.sp) }
+        val availableUpdate = updateInfo
+        if (availableUpdate != null) {
+            OutlinedButton(
+                onClick = {
+                    if (updating) return@OutlinedButton
+                    updating = true
+                    scope.launch {
+                        val file = withContext(Dispatchers.IO) { TvUpdate.download(context, availableUpdate) }
+                        if (file != null) {
+                            TvUpdate.install(context, file)
+                        }
+                        updating = false
+                    }
+                },
+                modifier = Modifier.padding(top = 6.dp),
+            ) {
+                Text(
+                    if (updating) "Загрузка…" else "Обновить до ${availableUpdate.version}",
+                    color = Cyan,
+                    fontSize = 13.sp,
+                )
+            }
+        }
         Spacer(Modifier.height(6.dp))
         OutlinedTextField(
             value = baseUrl,
