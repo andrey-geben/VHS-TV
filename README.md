@@ -41,20 +41,48 @@ versionName = "0.1.12"    // человекочитаемая
 `versionName` попадает в подпись на экране сопряжения и в сравнение с сервером,
 `versionCode` — в установку обновления поверх старой версии.
 
-### 2. Сборка
+### 2. Ключ подписи
+
+Релиз подписывается постоянным ключом — без него Android не установит обновление
+поверх предыдущей версии.
+
+```powershell
+keytool -genkeypair -v -keystore keystore/vhs-tv-release.jks -alias vhs-tv `
+  -keyalg RSA -keysize 2048 -validity 10000 `
+  -storepass <пароль> -keypass <пароль> `
+  -dname "CN=VHS-TV, OU=VHS, O=Andrew Geben, L=Nizhny Tagil, C=RU"
+```
+
+Реквизиты хранятся в `keystore.properties` (в git **не** попадает):
+
+```properties
+storeFile=keystore/vhs-tv-release.jks
+storePassword=<пароль>
+keyAlias=vhs-tv
+keyPassword=<пароль>
+```
+
+**Ключ и пароль нужно сохранить**: потеря ключа = невозможность обновлять
+приложение (только удаление и установка заново).
+
+### 3. Сборка релиза
 
 ```powershell
 $env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot'
-.\gradlew.bat --no-daemon :app:assembleDebug
+.\gradlew.bat --no-daemon :app:assembleRelease
 ```
 
-Результат: `app/build/outputs/apk/debug/app-debug.apk`.
+Результат: `app/build/outputs/apk/release/app-release.apk` (подписан).
+Проверка подписи:
 
-Для эксплуатации нужен **release-APK, подписанный постоянным ключом**: Android
-не позволит обновить приложение APK с другой подписью (придётся удалять).
-Debug-подпись годится только для внутренних тестов.
+```powershell
+apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+```
 
-### 3. Публикация на сервере Streamer
+Debug-сборка (`assembleDebug`) годится только для быстрых тестов:
+после перехода на release-ключ приложение придётся один раз удалить с телевизора.
+
+### 4. Публикация на сервере Streamer
 
 1. Скопировать APK в корень Streamer как `VHS-TV.apk`.
 2. В `tv_api.py` поднять версию:
@@ -75,7 +103,7 @@ GET /tv/download        → 200, application/vnd.android.package-archive
 Приложение при запуске само сравнивает свою версию с серверной и показывает
 кнопку «Обновить до …» **до входа в мозаику** — даже если плеер сломан.
 
-### 4. Совместимость с сервером
+### 5. Совместимость с сервером
 
 Приложение использует эндпоинты Streamer:
 
@@ -91,12 +119,12 @@ GET /tv/download        → 200, application/vnd.android.package-archive
 Минимальная версия сервера — с поддержкой `/api/tv/app/version` и
 `/api/tv/crash` (появились вместе с 0.1.8).
 
-### 5. Релиз на GitHub
+### 6. Релиз на GitHub
 
 ```powershell
 git tag v0.1.12
 git push origin v0.1.12
-gh release create v0.1.12 app/build/outputs/apk/debug/app-debug.apk `
+gh release create v0.1.12 app/build/outputs/apk/release/app-release.apk#VHS-TV-0.1.12-release.apk `
   --title "VHS-TV 0.1.12" `
   --notes "Край эфира, сторож потока, проверка обновления до мозаики"
 ```

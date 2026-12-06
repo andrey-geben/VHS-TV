@@ -16,3 +16,8 @@ local.properties
 *.log
 vhs_tv.xml
 screen-*.png
+
+# --- Подпись релиза ---
+keystore/
+keystore.properties
+*.jks
