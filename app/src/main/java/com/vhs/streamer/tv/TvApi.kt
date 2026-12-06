@@ -11,6 +11,7 @@ data class TvCamera(
     val id: String,
     val name: String,
     val hlsUrl: String,
+    val path: String,
     val floor: Int,
     val location: String,
 )
@@ -72,6 +73,7 @@ class TvApi {
                     id = id,
                     name = item.optString("name", id),
                     hlsUrl = item.optString("hls_url"),
+                    path = item.optString("path"),
                     floor = item.optInt("floor", 0),
                     location = item.optString("location", "indoor"),
                 )
