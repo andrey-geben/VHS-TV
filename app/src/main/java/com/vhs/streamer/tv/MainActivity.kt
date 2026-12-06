@@ -421,61 +421,71 @@ private fun MosaicScreen(
         return
     }
 
-    Column(Modifier.fillMaxSize().background(Bg).padding(16.dp)) {
-        Row(
-            Modifier.fillMaxWidth().padding(bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("VHS-TV", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    "Группа ${profile.floor} · камер ${cameras.size}" +
-                        if (eventTitle.isNotBlank()) " · событие: $eventTitle" else "",
-                    color = if (eventTitle.isNotBlank()) Gold else Muted,
-                    fontSize = 12.sp,
-                )
+    Box(Modifier.fillMaxSize().background(Bg)) {
+        Column(Modifier.fillMaxSize().padding(8.dp)) {
+            if (cameras.isEmpty()) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("Нет выбранных камер", color = Muted, fontSize = 18.sp)
+                }
+                return@Column
             }
-            OutlinedButton(onClick = onSettings) { Text("Настройки") }
-        }
-        if (cameras.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Нет выбранных камер", color = Muted, fontSize = 18.sp)
-            }
-            return@Column
-        }
 
-        val columns = when {
-            cameras.size <= 1 -> 1
-            cameras.size <= 4 -> 2
-            cameras.size <= 9 -> 3
-            else -> 4
-        }
-        val rows = (cameras.size + columns - 1) / columns
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            repeat(rows) { row ->
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    repeat(columns) { col ->
-                        val index = row * columns + col
-                        val camera = cameras.getOrNull(index)
-                        if (camera == null) {
-                            Spacer(Modifier.weight(1f))
-                        } else {
-                            val focused = camera.id == focusedId
-                            val event = (eventUntil[camera.id] ?: 0L) > clock
-                            Box(Modifier.weight(1f)) {
-                                MosaicTile(
-                                    camera = camera,
-                                    focused = focused,
-                                    event = event,
-                                    audio = focused,
-                                    onFocus = { focusedId = camera.id },
-                                    onOpen = { fullscreenId = camera.id },
-                                )
+            val columns = when {
+                cameras.size <= 1 -> 1
+                cameras.size <= 4 -> 2
+                cameras.size <= 9 -> 3
+                else -> 4
+            }
+            val rows = (cameras.size + columns - 1) / columns
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                repeat(rows) { row ->
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        repeat(columns) { col ->
+                            val index = row * columns + col
+                            val camera = cameras.getOrNull(index)
+                            if (camera == null) {
+                                Spacer(Modifier.weight(1f))
+                            } else {
+                                val focused = camera.id == focusedId
+                                val event = (eventUntil[camera.id] ?: 0L) > clock
+                                Box(Modifier.weight(1f)) {
+                                    MosaicTile(
+                                        camera = camera,
+                                        focused = focused,
+                                        event = event,
+                                        audio = focused,
+                                        onFocus = { focusedId = camera.id },
+                                        onOpen = { fullscreenId = camera.id },
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
+        }
+
+        // Компактная плашка управления поверх мозаики
+        Column(
+            Modifier
+                .align(Alignment.TopStart)
+                .padding(8.dp)
+                .background(Color(0x66000000), RoundedCornerShape(6.dp))
+                .padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text("VHS-TV", color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "Группа ${profile.floor} · камер ${cameras.size}" +
+                    if (eventTitle.isNotBlank()) " · $eventTitle" else "",
+                color = if (eventTitle.isNotBlank()) Gold else Muted,
+                fontSize = 8.sp,
+            )
+            TextButton(
+                onClick = onSettings,
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                modifier = Modifier.height(22.dp),
+            ) { Text("Настройки", color = Cyan, fontSize = 8.sp) }
         }
     }
 }
@@ -534,7 +544,7 @@ private fun MosaicTile(
                     PlayerView(ctx).apply {
                         useController = false
                         this.player = player
-                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                         isFocusable = false
                         isClickable = false
                     }
