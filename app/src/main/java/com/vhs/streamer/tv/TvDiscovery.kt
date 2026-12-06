@@ -71,7 +71,7 @@ object TvDiscovery {
 
 /** Проверка и установка обновления приложения с сервера. */
 object TvUpdate {
-    data class Info(val version: String, val url: String, val size: Long)
+    data class Info(val version: String, val url: String, val size: Long, val sha256: String)
 
     fun latest(baseUrl: String): Info? {
         return try {
@@ -89,6 +89,7 @@ object TvUpdate {
                     version = json.optString("version", ""),
                     url = json.optString("url", ""),
                     size = json.optLong("size", 0),
+                    sha256 = json.optString("sha256", ""),
                 )
             } finally {
                 connection.disconnect()
@@ -128,7 +129,24 @@ object TvUpdate {
             } finally {
                 connection.disconnect()
             }
-            if (target.length() > 1024 * 1024) target else null
+            if (target.length() <= 1024 * 1024) return null
+            if (info.sha256.isNotBlank()) {
+                val digest = java.security.MessageDigest.getInstance("SHA-256")
+                target.inputStream().use { input ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        digest.update(buffer, 0, read)
+                    }
+                }
+                val actual = digest.digest().joinToString("") { "%02x".format(it) }
+                if (!actual.equals(info.sha256, ignoreCase = true)) {
+                    target.delete()
+                    return null
+                }
+            }
+            target
         } catch (_: Exception) {
             null
         }
