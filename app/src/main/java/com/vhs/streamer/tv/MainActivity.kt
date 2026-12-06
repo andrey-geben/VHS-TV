@@ -364,6 +364,12 @@ private fun PairScreen(
             Text(if (loading) "Подключение…" else "Подключить")
         }
         Text(
+            "VHS-TV v" + BuildConfig.VERSION_NAME + " © 2026 Andrew Geben",
+            color = Muted,
+            fontSize = 10.sp,
+            modifier = Modifier.padding(top = 24.dp),
+        )
+        Text(
             "Код выдаёт администратор сервера. Пароль администратора не требуется.",
             color = Muted,
             fontSize = 12.sp,
