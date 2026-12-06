@@ -27,6 +27,82 @@ Android TV-приложение для мозаики камер VHS-Streamer.
   кнопку «Обновить до …» ещё на экране сопряжения.
 - Текущая версия: **0.1.12** (versionCode 13).
 
+## Сборка и интеграция с сервером
+
+### 1. Версия
+
+Перед сборкой поднимите версию в `app/build.gradle.kts`:
+
+```kotlin
+versionCode = 13          // всегда +1
+versionName = "0.1.12"    // человекочитаемая
+```
+
+`versionName` попадает в подпись на экране сопряжения и в сравнение с сервером,
+`versionCode` — в установку обновления поверх старой версии.
+
+### 2. Сборка
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot'
+.\gradlew.bat --no-daemon :app:assembleDebug
+```
+
+Результат: `app/build/outputs/apk/debug/app-debug.apk`.
+
+Для эксплуатации нужен **release-APK, подписанный постоянным ключом**: Android
+не позволит обновить приложение APK с другой подписью (придётся удалять).
+Debug-подпись годится только для внутренних тестов.
+
+### 3. Публикация на сервере Streamer
+
+1. Скопировать APK в корень Streamer как `VHS-TV.apk`.
+2. В `tv_api.py` поднять версию:
+
+```python
+version = "0.1.12"
+```
+
+3. Перезапустить Streamer.
+4. Проверить:
+
+```http
+GET /api/tv/app/version
+→ {"available": true, "version": "0.1.12", "size": 13501653, "sha256": "…", "url": "/tv/download"}
+GET /tv/download        → 200, application/vnd.android.package-archive
+```
+
+Приложение при запуске само сравнивает свою версию с серверной и показывает
+кнопку «Обновить до …» **до входа в мозаику** — даже если плеер сломан.
+
+### 4. Совместимость с сервером
+
+Приложение использует эндпоинты Streamer:
+
+| Эндпоинт | Назначение |
+|---|---|
+| `GET /api/tv/app/version` | проверка обновления, SHA-256 |
+| `GET /tv/download` | скачивание APK |
+| `POST /api/tv/pair` | сопряжение по коду |
+| `GET /api/tv/profile` | камеры, дубли потоков, HLS/WebRTC |
+| `GET /api/tv/events` | события для подсветки плиток |
+| `POST /api/tv/crash` | отчёт о падении |
+
+Минимальная версия сервера — с поддержкой `/api/tv/app/version` и
+`/api/tv/crash` (появились вместе с 0.1.8).
+
+### 5. Релиз на GitHub
+
+```powershell
+git tag v0.1.12
+git push origin v0.1.12
+gh release create v0.1.12 app/build/outputs/apk/debug/app-debug.apk `
+  --title "VHS-TV 0.1.12" `
+  --notes "Край эфира, сторож потока, проверка обновления до мозаики"
+```
+
+APK прикладывается к релизу как бинарный ассет; в git он не коммитится.
+
 ## Требования
 
 - Android TV / приставка, Android 8+;
