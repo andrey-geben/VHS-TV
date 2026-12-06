@@ -15,6 +15,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.focusable
@@ -44,7 +46,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
+import android.view.TextureView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -538,11 +540,12 @@ private fun MosaicScreen(
                 color = if (eventTitle.isNotBlank()) Gold else Muted,
                 fontSize = 8.sp,
             )
-            TextButton(
+            IconButton(
                 onClick = onSettings,
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
-                modifier = Modifier.height(22.dp),
-            ) { Text("Настройки", color = Cyan, fontSize = 8.sp) }
+                modifier = Modifier
+                    .size(30.dp)
+                    .background(Color(0x33FFFFFF), CircleShape),
+            ) { Text("⚙", color = Cyan, fontSize = 15.sp) }
         }
 
         val info = updateInfo
@@ -637,15 +640,13 @@ private fun MosaicTile(
         if (player != null) {
             AndroidView(
                 factory = { ctx ->
-                    PlayerView(ctx).apply {
-                        useController = false
-                        this.player = player
-                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                        isFocusable = false
-                        isClickable = false
+                    TextureView(ctx).also { view ->
+                        view.isFocusable = false
+                        view.isClickable = false
+                        player.setVideoTextureView(view)
                     }
                 },
-                update = { it.player = player },
+                update = { },
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
@@ -687,11 +688,9 @@ private fun FullscreenCamera(
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
             factory = { ctx ->
-                PlayerView(ctx).apply {
-                    useController = false
-                    this.player = player
-                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    isFocusable = false
+                TextureView(ctx).also { view ->
+                    view.isFocusable = false
+                    player.setVideoTextureView(view)
                 }
             },
             modifier = Modifier.fillMaxSize(),
