@@ -675,6 +675,34 @@ private fun MosaicTile(
     DisposableEffect(player) {
         onDispose { player?.release() }
     }
+
+    LaunchedEffect(player) {
+        val active = player ?: return@LaunchedEffect
+        active.addListener(object : Player.Listener {
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                active.prepare()
+                active.playWhenReady = true
+            }
+        })
+        var lastPosition = -1L
+        var stalled = 0
+        while (true) {
+            kotlinx.coroutines.delay(3000)
+            val position = active.currentPosition
+            if (active.isPlaying && position == lastPosition) {
+                stalled += 1
+                if (stalled >= 2) {
+                    active.prepare()
+                    active.playWhenReady = true
+                    stalled = 0
+                }
+            } else {
+                stalled = 0
+            }
+            lastPosition = position
+        }
+    }
+
     LaunchedEffect(player, audio) {
         player?.volume = if (audio) 1f else 0f
     }
@@ -745,6 +773,34 @@ private fun FullscreenCamera(
         }
     }
     DisposableEffect(player) { onDispose { player.release() } }
+
+    LaunchedEffect(player) {
+        val active = player ?: return@LaunchedEffect
+        active.addListener(object : Player.Listener {
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                active.prepare()
+                active.playWhenReady = true
+            }
+        })
+        var lastPosition = -1L
+        var stalled = 0
+        while (true) {
+            kotlinx.coroutines.delay(3000)
+            val position = active.currentPosition
+            if (active.isPlaying && position == lastPosition) {
+                stalled += 1
+                if (stalled >= 2) {
+                    active.prepare()
+                    active.playWhenReady = true
+                    stalled = 0
+                }
+            } else {
+                stalled = 0
+            }
+            lastPosition = position
+        }
+    }
+
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
             factory = { ctx ->
