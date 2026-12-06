@@ -666,8 +666,10 @@ private fun MosaicTile(
     }
     val player = remember(camera.id, camera.hlsUrl) {
         if (camera.hlsUrl.isBlank()) null else ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(camera.hlsUrl))
+            val live = MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(1500L).build()
+            setMediaItem(MediaItem.Builder().setUri(camera.hlsUrl).setLiveConfiguration(live).build())
             prepare()
+            seekToDefaultPosition()
             playWhenReady = true
             volume = 0f
         }
@@ -692,6 +694,7 @@ private fun MosaicTile(
             if (active.isPlaying && position == lastPosition) {
                 stalled += 1
                 if (stalled >= 2) {
+                    active.seekToDefaultPosition()
                     active.prepare()
                     active.playWhenReady = true
                     stalled = 0
@@ -766,8 +769,10 @@ private fun FullscreenCamera(
     val context = LocalContext.current
     val player = remember(camera.id, camera.hlsUrl) {
         ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(camera.hlsUrl))
+            val live = MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(1500L).build()
+            setMediaItem(MediaItem.Builder().setUri(camera.hlsUrl).setLiveConfiguration(live).build())
             prepare()
+            seekToDefaultPosition()
             playWhenReady = true
             volume = 1f
         }
@@ -790,6 +795,7 @@ private fun FullscreenCamera(
             if (active.isPlaying && position == lastPosition) {
                 stalled += 1
                 if (stalled >= 2) {
+                    active.seekToDefaultPosition()
                     active.prepare()
                     active.playWhenReady = true
                     stalled = 0
