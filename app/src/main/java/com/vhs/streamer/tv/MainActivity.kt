@@ -211,8 +211,18 @@ private fun PairScreen(
 ) {
     var baseUrl by rememberSaveable { mutableStateOf(initialBaseUrl) }
     var code by rememberSaveable { mutableStateOf("") }
+    var found by remember { mutableStateOf<List<DiscoveredServer>>(emptyList()) }
+    var searching by remember { mutableStateOf(true) }
+    var attempt by remember { mutableStateOf(0) }
     val firstFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { firstFocus.requestFocus() }
+    LaunchedEffect(attempt) {
+        searching = true
+        val servers = withContext(Dispatchers.IO) { TvDiscovery.discover(2500) }
+        found = servers
+        searching = false
+        if (baseUrl.isBlank() && servers.size == 1) baseUrl = servers.first().baseUrl
+    }
 
     Column(
         modifier = Modifier
@@ -229,8 +239,43 @@ private fun PairScreen(
             "Мозаика камер VHS-Streamer",
             color = Muted,
             fontSize = 18.sp,
-            modifier = Modifier.padding(top = 6.dp, bottom = 28.dp),
+            modifier = Modifier.padding(top = 6.dp, bottom = 18.dp),
         )
+        if (searching) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(bottom = 10.dp),
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(10.dp))
+                Text("Ищу сервер в сети…", color = Muted, fontSize = 13.sp)
+            }
+        } else if (found.isEmpty()) {
+            Text(
+                "Сервер не найден. Введите адрес вручную или повторите поиск.",
+                color = Muted,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(bottom = 10.dp),
+            )
+        } else {
+            found.forEach { server ->
+                TextButton(
+                    onClick = { baseUrl = server.baseUrl },
+                    modifier = Modifier.height(30.dp),
+                ) {
+                    Text(
+                        "${server.name} · ${server.baseUrl}",
+                        color = Cyan,
+                        fontSize = 12.sp,
+                    )
+                }
+            }
+        }
+        TextButton(
+            onClick = { attempt += 1 },
+            modifier = Modifier.height(28.dp),
+        ) { Text("Искать сервер снова", color = Muted, fontSize = 11.sp) }
+        Spacer(Modifier.height(6.dp))
         OutlinedTextField(
             value = baseUrl,
             onValueChange = { baseUrl = it },
@@ -384,6 +429,18 @@ private fun MosaicScreen(
     val eventUntil = remember { mutableStateMapOf<String, Long>() }
     var clock by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var eventTitle by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var updateInfo by remember { mutableStateOf<TvUpdate.Info?>(null) }
+    var updating by remember { mutableStateOf(false) }
+    var updateError by remember { mutableStateOf("") }
+
+    LaunchedEffect(baseUrl) {
+        val info = withContext(Dispatchers.IO) { TvUpdate.latest(baseUrl) }
+        updateInfo = info?.takeIf { TvUpdate.isNewer(it.version, BuildConfig.VERSION_NAME) }
+    }
+
+
 
     LaunchedEffect(baseUrl, token) {
         var since = 0.0
@@ -486,6 +543,45 @@ private fun MosaicScreen(
                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                 modifier = Modifier.height(22.dp),
             ) { Text("Настройки", color = Cyan, fontSize = 8.sp) }
+        }
+
+        val info = updateInfo
+        if (info != null) {
+            OutlinedButton(
+                onClick = {
+                    if (updating) return@OutlinedButton
+                    updating = true
+                    updateError = ""
+                    scope.launch {
+                        val file = withContext(Dispatchers.IO) { TvUpdate.download(context, info) }
+                        if (file != null) {
+                            TvUpdate.install(context, file)
+                        } else {
+                            updateError = "Не удалось скачать обновление"
+                        }
+                        updating = false
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp)
+                    .height(26.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+            ) {
+                Text(
+                    if (updating) "Загрузка…" else "Обновить до ${info.version}",
+                    color = Cyan,
+                    fontSize = 9.sp,
+                )
+            }
+        }
+        if (updateError.isNotBlank()) {
+            Text(
+                updateError,
+                color = Color(0xFFFF9AA2),
+                fontSize = 9.sp,
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 42.dp, end = 10.dp),
+            )
         }
     }
 }
