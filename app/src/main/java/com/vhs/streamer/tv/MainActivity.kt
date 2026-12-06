@@ -71,6 +71,28 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = getSharedPreferences("vhs_tv", Context.MODE_PRIVATE)
+        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            try {
+                val saved = getSharedPreferences("vhs_tv", Context.MODE_PRIVATE)
+                val base = saved.getString("base_url", "") ?: ""
+                if (base.isNotBlank()) {
+                    val connection = java.net.URL(base.trimEnd('/') + "/api/tv/crash").openConnection() as java.net.HttpURLConnection
+                    connection.requestMethod = "POST"
+                    connection.connectTimeout = 3000
+                    connection.readTimeout = 3000
+                    connection.doOutput = true
+                    connection.setRequestProperty("Content-Type", "application/json")
+                    val payload = org.json.JSONObject()
+                        .put("token", saved.getString("token", "") ?: "")
+                        .put("stack", android.util.Log.getStackTraceString(error).take(8000))
+                    connection.outputStream.use { it.write(payload.toString().toByteArray()) }
+                    connection.responseCode
+                }
+            } catch (_: Throwable) {
+            }
+            previousHandler?.uncaughtException(thread, error)
+        }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowInsetsControllerCompat(window, window.decorView).apply {
