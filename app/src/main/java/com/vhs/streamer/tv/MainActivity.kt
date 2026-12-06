@@ -47,8 +47,6 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import android.view.TextureView
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -63,8 +61,6 @@ private val Muted = Color(0xFF8FA8B5)
 private val Accent = Color(0xFF6FE0A0)
 private val Cyan = Color(0xFF49C6D4)
 private val EventRed = Color(0xFFFF5252)
-var streamBase: String = ""
-
 private val Gold = Color(0xFFD3A85A)
 
 private enum class Screen { PAIR, SETUP, MOSAIC }
@@ -424,7 +420,6 @@ private fun MosaicScreen(
         }
         return
     }
-    streamBase = baseUrl
     val selectedIds = if (profile.selected.isEmpty()) {
         profile.cameras.take(4).map { it.id }
     } else {
@@ -594,23 +589,6 @@ private fun MosaicScreen(
     }
 }
 
-
-private fun buildPlayerView(context: android.content.Context, path: String, audio: Boolean): WebView {
-    val view = WebView(context)
-    view.setBackgroundColor(android.graphics.Color.BLACK)
-    view.settings.javaScriptEnabled = true
-    view.settings.domStorageEnabled = true
-    view.settings.mediaPlaybackRequiresUserGesture = false
-    view.settings.loadWithOverviewMode = true
-    view.settings.useWideViewPort = true
-    view.webViewClient = WebViewClient()
-    val base = if (streamBase.isNotBlank()) streamBase else "http://127.0.0.1:8100"
-    val url = base + "/tv/player?path=" + android.net.Uri.encode(path.trim('/')) +
-        (if (audio) "&audio=1" else "")
-    view.loadUrl(url)
-    return view
-}
-
 @Composable
 private fun MosaicTile(
     camera: TvCamera,
@@ -625,6 +603,20 @@ private fun MosaicTile(
         event -> EventRed
         focused -> Cyan
         else -> Line
+    }
+    val player = remember(camera.id, camera.hlsUrl) {
+        if (camera.hlsUrl.isBlank()) null else ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(camera.hlsUrl))
+            prepare()
+            playWhenReady = true
+            volume = 0f
+        }
+    }
+    DisposableEffect(player) {
+        onDispose { player?.release() }
+    }
+    LaunchedEffect(player, audio) {
+        player?.volume = if (audio) 1f else 0f
     }
 
     Box(
@@ -645,14 +637,16 @@ private fun MosaicTile(
             .border(if (event) 4.dp else 2.dp, borderColor, RoundedCornerShape(8.dp))
             .background(Color.Black, RoundedCornerShape(8.dp)),
     ) {
-        if (camera.path.isNotBlank()) {
+        if (player != null) {
             AndroidView(
-                factory = { ctx -> buildPlayerView(ctx, camera.path, audio) },
-                update = { view ->
-                    val js = "var v=document.getElementById('video'); if(v){v.muted=" +
-                        (if (audio) "false" else "true") + ";}"
-                    (view as? WebView)?.evaluateJavascript(js, null)
+                factory = { ctx ->
+                    TextureView(ctx).also { view ->
+                        view.isFocusable = false
+                        view.isClickable = false
+                        player.setVideoTextureView(view)
+                    }
                 },
+                update = { },
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
@@ -682,9 +676,23 @@ private fun FullscreenCamera(
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
+    val player = remember(camera.id, camera.hlsUrl) {
+        ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(camera.hlsUrl))
+            prepare()
+            playWhenReady = true
+            volume = 1f
+        }
+    }
+    DisposableEffect(player) { onDispose { player.release() } }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
-            factory = { ctx -> buildPlayerView(ctx, camera.path, true) },
+            factory = { ctx ->
+                TextureView(ctx).also { view ->
+                    view.isFocusable = false
+                    player.setVideoTextureView(view)
+                }
+            },
             modifier = Modifier.fillMaxSize(),
         )
         Row(
